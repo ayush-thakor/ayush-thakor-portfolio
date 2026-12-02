@@ -24,7 +24,7 @@ npm run lint
 npm run build
 ```
 
-Static output is written to `out/`. Set `NEXT_PUBLIC_SITE_URL` to your real canonical URL (for example, `https://your-domain.com`) in the deployment environment before building; it supplies the Open Graph image origin, sitemap, and robots sitemap. The current fallback is deliberately invalid and must be replaced. Vercel detects Next.js automatically. Netlify uses [`netlify.toml`](netlify.toml); Cloudflare Pages uses [`wrangler.toml`](wrangler.toml) with `out` as the build output. GitHub Pages deployment is configured in `.github/workflows/pages.yml`; add `NEXT_PUBLIC_SITE_URL` as a repository variable and, for a project site, set `basePath` and `assetPrefix` to `/repo` in `next.config.ts`.
+Static output is written to `out/`. GitHub Pages is configured for `https://ayush-thakor.github.io/ayush-thakor-portfolio/`; the workflow sets the canonical URL and project base path. In the repository settings, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. For a different domain or host, set `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_BASE_PATH` before building. Vercel detects Next.js automatically. Netlify uses [`netlify.toml`](netlify.toml); Cloudflare Pages uses [`wrangler.toml`](wrangler.toml) with `out` as the build output.
 
 ## Vercel and custom domain
 

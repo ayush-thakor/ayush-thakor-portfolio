@@ -189,5 +189,5 @@ export const resume = {
     "TSC AI Spark · August 2025",
     "13+ appreciations from grade associates",
   ],
-  resumeFile: "/resume.pdf",
+  resumeFile: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/resume.pdf`,
 } as const;
