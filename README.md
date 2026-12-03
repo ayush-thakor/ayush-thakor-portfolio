@@ -4,11 +4,15 @@ Black-and-white, recruiter-focused portfolio built with Next.js App Router, Type
 
 ## Edit content
 
-Edit `data/resume.ts`. Page content, recruiter summary, metadata, and Person JSON-LD read from this source. Replace visible TODO values with verified links and availability.
+Edit `data/resume.ts`. Page content, recruiter summary, metadata, and Person JSON-LD read from this source. Add project and social links only when you have verified URLs to share.
 
 ## Resume PDF
 
 Replace `public/resume.pdf` with the current PDF, keeping the filename.
+
+## Binary portrait
+
+Replace `public/portrait.jpg` with the new portrait, then run `npm run bake:portrait` to regenerate `data/portrait-grid.json`. The baked grid is what the hero loads immediately; the original photo is also used for the accessible fallback. The build script rotates camera photos, keeps a face-first 4:5 crop, and downsamples the image. Visitor uploads are processed in a browser worker and stay on the visitor's device.
 
 ## Run locally
 
@@ -41,4 +45,4 @@ git push -u origin main
 
 ## Before launch
 
-Replace TODO URLs and availability; run Lighthouse; inspect OG preview; check 375px, 768px, and 1440px widths; verify all links, resume download, keyboard navigation, reduced motion, custom domain, HTTPS, and host redirect.
+Add verified project and social URLs when available; run Lighthouse; inspect OG preview; check 375px, 768px, and 1440px widths; verify all links, resume download, keyboard navigation, reduced motion, custom domain, HTTPS, and host redirect.

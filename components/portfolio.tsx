@@ -1,154 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { resume } from "@/data/resume";
 
-function BinaryField({ calm, flood }: { calm: boolean; flood: number }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const mouse = useRef({ x: -1000, y: -1000 });
-  const ripples = useRef<{ x: number; y: number; time: number }[]>([]);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const coarse = matchMedia("(pointer: coarse)").matches;
-    const cell = coarse ? 43 : 58;
-    let w = 0,
-      h = 0,
-      frame = 0,
-      raf = 0,
-      visible = true;
-    const points: {
-      x: number;
-      y: number;
-      density: number;
-      tier: number;
-      bit: number;
-      phase: number;
-    }[] = [];
-    const draw = () => {
-      ctx.clearRect(0, 0, w, h);
-      frame++;
-      for (const p of points) {
-        const parallax = p.tier === 0 ? 0.008 : p.tier === 1 ? 0.018 : 0.03;
-        const drift = calm || reduced ? 0 : Math.sin(frame * 0.004 + p.phase) * 5;
-        const x = p.x + mouse.current.x * parallax;
-        const y = p.y + mouse.current.y * parallax + drift;
-        const lens = !calm && !coarse && Math.hypot(x - mouse.current.x, y - mouse.current.y) < 150;
-        if (
-          !calm &&
-          !reduced &&
-          frame % (p.tier === 0 ? 62 : p.tier === 1 ? 46 : 32) === 0 &&
-          Math.random() < 0.22
-        )
-          p.bit = 1 - p.bit;
-        for (const ripple of ripples.current) {
-          if (
-            Math.abs(
-              Math.hypot(x - ripple.x, y - ripple.y) - (performance.now() - ripple.time) * 0.23,
-            ) < 8
-          )
-            p.bit = 1 - p.bit;
-        }
-        ctx.globalAlpha = lens ? 0.96 : p.tier === 0 ? 0.9 : p.tier === 1 ? 0.34 : 0.15;
-        ctx.fillStyle = p.tier === 0 ? "#fff" : p.tier === 1 ? "#a1a1a1" : "#777";
-        ctx.font = `${p.tier === 0 ? 700 : 500} ${[20, 14, 11][p.tier] * (lens ? 1.35 : 1)}px monospace`;
-        ctx.shadowBlur = p.tier === 2 ? 9 : 0;
-        ctx.shadowColor = "#999";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(String(p.bit), x, y);
-        if (p.tier === 0 && p.density > 0.78) {
-          ctx.globalAlpha = 0.18;
-          ctx.fillText(String(p.bit), x + 3, y - 2);
-        }
-      }
-      ctx.globalAlpha = 1;
-      ctx.shadowBlur = 0;
-      ripples.current = ripples.current.filter((r) => performance.now() - r.time < 950);
-      if (visible && !calm && !reduced) raf = requestAnimationFrame(draw);
-    };
-    const resize = () => {
-      const box = canvas.getBoundingClientRect(),
-        dpr = Math.min(devicePixelRatio || 1, 2);
-      w = box.width;
-      h = box.height;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      points.length = 0;
-      const cols = Math.ceil(w / cell),
-        rows = Math.ceil(h / cell);
-      for (let row = 0; row < rows; row++)
-        for (let col = 0; col < cols; col++) {
-          const density = coarse
-            ? Math.pow(1 - row / Math.max(rows - 1, 1), 1.2)
-            : Math.pow(col / Math.max(cols - 1, 1), 1.55);
-          if (Math.random() > density * 0.88 + 0.045) continue;
-          points.push({
-            x: col * cell + (Math.random() - 0.5) * cell * 0.44,
-            y: row * cell + (Math.random() - 0.5) * cell * 0.44,
-            density,
-            tier: Math.random() < 0.19 ? 2 : Math.random() < 0.48 ? 1 : 0,
-            bit: Math.random() < 0.5 ? 0 : 1,
-            phase: Math.random() * 180,
-          });
-        }
-      draw();
-    };
-    const onMove = (e: PointerEvent) => {
-      const b = canvas.getBoundingClientRect();
-      mouse.current = { x: e.clientX - b.left, y: e.clientY - b.top };
-    };
-    const onClick = (e: MouseEvent) => {
-      const b = canvas.getBoundingClientRect();
-      ripples.current.push({
-        x: e.clientX - b.left,
-        y: e.clientY - b.top,
-        time: performance.now(),
-      });
-      if (calm || reduced) draw();
-    };
-    const onLeave = () => {
-      mouse.current = { x: -1000, y: -1000 };
-    };
-    const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      cancelAnimationFrame(raf);
-      if (visible) draw();
-    });
-    io.observe(canvas);
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
-    const onVisibility = () => {
-      visible = !document.hidden;
-      cancelAnimationFrame(raf);
-      if (visible) draw();
-    };
-    canvas.addEventListener("pointermove", onMove);
-    canvas.addEventListener("pointerleave", onLeave);
-    canvas.addEventListener("click", onClick);
-    document.addEventListener("visibilitychange", onVisibility);
-    resize();
-    return () => {
-      cancelAnimationFrame(raf);
-      io.disconnect();
-      ro.disconnect();
-      canvas.removeEventListener("pointermove", onMove);
-      canvas.removeEventListener("pointerleave", onLeave);
-      canvas.removeEventListener("click", onClick);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [calm, flood]);
-  return (
-    <canvas
-      ref={canvasRef}
-      className={`binary-field ${flood % 2 ? "is-flooded" : ""}`}
-      aria-hidden="true"
-    />
-  );
-}
+const BinaryField = dynamic(() => import("./binary-field"), {
+  ssr: false,
+  loading: () => <div className="binary-field binary-field-loading" aria-hidden="true" />,
+});
 
 function SectionTitle({ n, children }: { n: string; children: string }) {
   const [decoded, setDecoded] = useState(false);
@@ -205,7 +64,9 @@ export default function Portfolio() {
     [flood, setFlood] = useState(0),
     [progress, setProgress] = useState(0),
     [decodedName, setDecodedName] = useState(false),
-    [activeCmd, setActiveCmd] = useState(0);
+    [activeCmd, setActiveCmd] = useState(0),
+    [portraitReady, setPortraitReady] = useState(false),
+    [compileSignal, setCompileSignal] = useState(0);
   const cursorRef = useRef<HTMLDivElement>(null);
   const seq = useRef<string[]>([]);
   const commands = [
@@ -214,6 +75,7 @@ export default function Portfolio() {
     { label: "Projects", href: "#projects" },
     { label: "Download resume", href: resume.resumeFile },
     { label: "Contact", href: "#contact" },
+    { label: "Compile my photo", href: "compile-photo" },
   ];
   useEffect(() => {
     console.info("\n  /\\_/\\\n ( o.o )  AYUSH_THK\n  > ^ <\\n  FULL-STACK / AI\n");
@@ -318,6 +180,10 @@ export default function Portfolio() {
   }, []);
   const jump = (href: string) => {
     setPalette(false);
+    if (href === "compile-photo") {
+      setCompileSignal((value) => value + 1);
+      return;
+    }
     if (href.startsWith("#"))
       document
         .querySelector(href)
@@ -388,13 +254,27 @@ export default function Portfolio() {
         </div>
       </header>
       <main id="main">
-        <section id="top" className="hero">
-          <BinaryField calm={calm} flood={flood} />
+        <section id="top" className={`hero ${portraitReady ? "portrait-ready" : ""}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="portrait-fallback"
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/portrait.jpg`}
+            width="520"
+            height="650"
+            alt={`Portrait of ${resume.name}`}
+          />
+          <BinaryField
+            calm={calm}
+            flood={flood}
+            recruiter={recruiter}
+            compileSignal={compileSignal}
+            onReady={setPortraitReady}
+          />
           <div className="hero-scrim" />
           <div className="hero-content">
             <p className="eyebrow">
               <span className="live-dot" />
-              STATUS <span className="muted">{"//"} availability: TODO</span>
+              STATUS <span className="muted">{"//"} software engineer</span>
             </p>
             <p className="terminal-line">&gt; whoami</p>
             <h1
@@ -540,14 +420,8 @@ export default function Portfolio() {
                   ))}
                 </div>
                 <div className="project-outcome">
-                  <span className="panel-label">ROLE / OUTCOME</span>
-                  <p>
-                    {p.role} — {p.outcome}
-                  </p>
-                </div>
-                <div className="project-links">
-                  <span>LIVE / {p.liveUrl}</span>
-                  <span>REPO / {p.repoUrl}</span>
+                  <span className="panel-label">BUILD NOTES</span>
+                  <p>{p.outcome}</p>
                 </div>
               </article>
             ))}
@@ -599,12 +473,9 @@ export default function Portfolio() {
                 {resume.phone}
                 <span>call ↗</span>
               </a>
-              <div className="contact-link todo-link">
-                GitHub <span>{resume.github}</span>
-              </div>
-              <div className="contact-link todo-link">
-                LinkedIn <span>{resume.linkedin}</span>
-              </div>
+              <a className="contact-link" href={resume.github} target="_blank" rel="noreferrer">
+                GitHub <span>profile ↗</span>
+              </a>
             </div>
           </div>
           <footer>
@@ -688,10 +559,8 @@ export default function Portfolio() {
                 <strong>{resume.location}</strong>
               </div>
               <div>
-                <span>EXPERIENCE</span>
-                <strong>
-                  {resume.yearsExperience} · Assistant Systems Engineer since February 2025
-                </strong>
+                <span>CAREER</span>
+                <strong>Assistant Systems Engineer since February 2025 · earlier engineering and teaching roles</strong>
               </div>
               <div>
                 <span>TOP SKILLS</span>
@@ -700,19 +569,9 @@ export default function Portfolio() {
                 </strong>
               </div>
               <div>
-                <span>AVAILABILITY</span>
-                <strong>{resume.availability}</strong>
-              </div>
-              <div>
                 <span>CONTACT</span>
                 <strong>
                   {resume.email} · {resume.phone}
-                </strong>
-              </div>
-              <div>
-                <span>LINKS</span>
-                <strong>
-                  {resume.github} · {resume.linkedin}
                 </strong>
               </div>
             </div>

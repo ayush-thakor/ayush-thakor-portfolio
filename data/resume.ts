@@ -5,10 +5,7 @@ export const resume = {
   email: "ayushthakor1313@gmail.com",
   phone: "+91 96879 88645",
   location: "Mumbai, India",
-  yearsExperience: "TODO: confirm total years of experience",
-  availability: "TODO: availability not listed on resume",
-  github: "TODO: add GitHub URL",
-  linkedin: "TODO: add LinkedIn URL",
+  github: "https://github.com/ayush-thakor",
   summary:
     "Software engineer with experience in Java full-stack development, microservices architecture, REST APIs, Spring Boot, Oracle SQL, Angular, and AI-enabled workflow solutions. Built enterprise web applications at TCS and developed AI tools including a Chrome extension and Flowise-based automations.",
   stats: [
@@ -107,12 +104,9 @@ export const resume = {
       summary:
         "A browser extension that analyzes AI prompts, scores prompt quality, estimates environmental impact, and suggests improved prompts to reduce repeated AI usage.",
       stack: ["Manifest V3", "JavaScript", "Chrome Storage API", "Claude API"],
-      role: "TODO: confirm project role",
       outcome:
         "Real-time content-script integration, local fallback analysis, session statistics, and an animated living-world UI.",
       featured: true,
-      liveUrl: "TODO: add live URL",
-      repoUrl: "TODO: add repository URL",
     },
     {
       name: "AI Trainee Portal",
@@ -120,12 +114,9 @@ export const resume = {
       summary:
         "A role-based training portal for trainees, content uploaders, and managers, with SOP learning modules, AI training chat, quiz generation, and deterministic pass/fail scoring.",
       stack: ["Next.js", "React", "TypeScript", "Tailwind CSS", "MongoDB", "Flowise"],
-      role: "TODO: confirm project role",
       outcome:
         "RAG-based SOP retrieval, manager progress tracking, support escalation, and automated trainee deadline workflows.",
       featured: false,
-      liveUrl: "TODO: add live URL",
-      repoUrl: "TODO: add repository URL",
     },
     {
       name: "E-Bill",
@@ -133,12 +124,9 @@ export const resume = {
       summary:
         "A microservices-based billing system with role-based access control using JWT authentication and Spring Security.",
       stack: ["Spring Boot", "Spring Security", "JWT", "Eureka", "MySQL", "AngularJS"],
-      role: "TODO: confirm project role",
       outcome:
         "Service discovery and inter-service communication using Eureka Server, Feign Client, and API Gateway.",
       featured: false,
-      liveUrl: "TODO: add live URL",
-      repoUrl: "TODO: add repository URL",
     },
     {
       name: "Emergency vehicle traffic signals",
@@ -146,11 +134,8 @@ export const resume = {
       summary:
         "A prototype designed to prioritize emergency vehicles and help streamline traffic flow using RFID and Arduino.",
       stack: ["RFID", "Arduino"],
-      role: "TODO: confirm project role",
       outcome: "Prototype funded by Gujarat's Student Startup and Innovation Policy (SSIP).",
       featured: false,
-      liveUrl: "TODO: add live URL",
-      repoUrl: "TODO: add repository URL",
     },
   ],
   education: [
