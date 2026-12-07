@@ -465,9 +465,6 @@ export default function Portfolio() {
           </div>
           <footer>
             <span>© {new Date().getFullYear()} AYUSH THAKOR</span>
-            <span>
-              BUILT WITH INTENT <span className="cursor small">█</span>
-            </span>
             <a href="#top">BACK TO TOP ↑</a>
           </footer>
         </section>
