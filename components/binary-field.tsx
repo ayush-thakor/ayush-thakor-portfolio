@@ -12,6 +12,7 @@ type BinaryFieldProps = {
   calm: boolean;
   flood: number;
   recruiter: boolean;
+  inverted: boolean;
   onReady: (ready: boolean) => void;
 };
 
@@ -28,11 +29,13 @@ type PortraitLayer = {
   width: number;
   height: number;
   count: number;
+  glyphSize: number;
   rectX: number;
   rectY: number;
   rectWidth: number;
   rectHeight: number;
   brightness: Uint8Array;
+  mask: Uint8Array;
   baseBits: Uint8Array;
   bits: Uint8Array;
   startX: Float32Array;
@@ -66,18 +69,20 @@ function makeGlyphAtlas(): GlyphAtlas {
   const sourceWidth = 12;
   const sourceHeight = 16;
   const canvas = document.createElement("canvas");
-  canvas.width = cell * 2;
+  canvas.width = cell * 4;
   canvas.height = cell;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Canvas text is not available in this browser.");
 
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.font = "400 20px monospace";
-  context.fillStyle = "#fff";
-  for (let bit = 0; bit < 2; bit++) {
-    const x = bit * cell + cell / 2;
-    context.fillText(String(bit), x, cell / 2 + 1);
+  context.font = "600 20px monospace";
+  for (let color = 0; color < 2; color++) {
+    context.fillStyle = color === 0 ? "#fff" : "#000";
+    for (let bit = 0; bit < 2; bit++) {
+      const x = (color * 2 + bit) * cell + cell / 2;
+      context.fillText(String(bit), x, cell / 2 + 1);
+    }
   }
   return { canvas, cell, sourceInsetX, sourceInsetY, sourceWidth, sourceHeight };
 }
@@ -106,11 +111,13 @@ function makePortraitLayer(grid: PortraitGrid, width: number, height: number): P
     width: columns,
     height: rows,
     count,
+    glyphSize: fontSize,
     rectX: left,
     rectY: top,
     rectWidth: totalWidth,
     rectHeight: totalHeight,
     brightness: sampled.pixels,
+    mask: sampled.mask ?? new Uint8Array(count).fill(255),
     baseBits: new Uint8Array(count),
     bits: new Uint8Array(count),
     startX: new Float32Array(count),
@@ -148,6 +155,7 @@ export default function BinaryField({
   calm,
   flood,
   recruiter,
+  inverted,
   onReady,
 }: BinaryFieldProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -157,7 +165,7 @@ export default function BinaryField({
   const layerRef = useRef<PortraitLayer | null>(null);
   const installGridRef = useRef<((grid: PortraitGrid, animate?: boolean) => void) | null>(null);
   const drawNowRef = useRef<(() => void) | null>(null);
-  const modeRef = useRef({ calm, recruiter });
+  const modeRef = useRef({ calm, recruiter, inverted });
   const animationStartRef = useRef(0);
   const [status, setStatus] = useState("Loading binary portrait…");
 
@@ -194,13 +202,14 @@ export default function BinaryField({
       y: number,
       fontSize: number,
       alpha: number,
+      inverted: boolean,
     ) => {
       if (!atlas || alpha <= 0) return;
       const cellWidth = fontSize * 0.6;
       context.globalAlpha = alpha;
       context.drawImage(
         atlas.canvas,
-        bit * atlas.cell + atlas.sourceInsetX,
+        (bit + (inverted ? 2 : 0)) * atlas.cell + atlas.sourceInsetX,
         atlas.sourceInsetY,
         atlas.sourceWidth,
         atlas.sourceHeight,
@@ -240,16 +249,16 @@ export default function BinaryField({
         }
         const alpha = lens ? 0.96 : point.tier === 0 ? 0.9 : point.tier === 1 ? 0.34 : 0.15;
         const size = [20, 14, 11][point.tier] * (lens ? 1.35 : 1);
-        drawGlyph(point.bit, x, y, size, alpha);
+        drawGlyph(point.bit, x, y, size, alpha, modeRef.current.inverted);
         if (point.tier === 0 && point.density > 0.78) {
-          drawGlyph(point.bit, x + 3, y - 2, size, 0.18);
+          drawGlyph(point.bit, x + 3, y - 2, size, 0.18, modeRef.current.inverted);
         }
       }
 
       const layer = layerRef.current;
       if (layer) {
         context.globalAlpha = 1;
-        context.fillStyle = "#000";
+        context.fillStyle = modeRef.current.inverted ? "#fff" : "#000";
         context.fillRect(layer.rectX, layer.rectY, layer.rectWidth, layer.rectHeight);
         const staticView = reduced || modeRef.current.calm || modeRef.current.recruiter;
         const elapsed = Math.max(0, now - animationStartRef.current);
@@ -257,7 +266,8 @@ export default function BinaryField({
         const pulse = staticView ? 1 : 1 + 0.14 * Math.exp(-pulseOffset * pulseOffset);
         for (let i = 0; i < layer.count; i++) {
           const raw = layer.brightness[i];
-          if (raw < 10) continue;
+          const coverage = layer.mask[i] / 255;
+          if (!coverage || (!modeRef.current.inverted && raw < 10)) continue;
           const finalBit = layer.baseBits[i];
 
           let x = layer.targetX[i];
@@ -289,11 +299,12 @@ export default function BinaryField({
             bit = finalBit;
           }
 
-          const opacity = raw > 170 ? 0.98 : raw > 78 ? 0.58 : 0.22;
-          const size = 10 * (lens ? 1.48 : 1);
+          const tone = raw > 170 ? 0.98 : raw > 78 ? 0.58 : raw > 10 ? 0.22 : 0.02;
+          const opacity = (modeRef.current.inverted ? 1 - tone : tone) * coverage;
+          const size = layer.glyphSize * (lens ? 1.18 : 1);
           const lockRamp = locking ? clamp((elapsed - 2600) / 800, 0, 1) : 1;
           const alpha = clamp(opacity * travel * pulse * lockRamp, 0, 1);
-          drawGlyph(bit, x, y, size, alpha);
+          drawGlyph(bit, x, y, size, alpha, modeRef.current.inverted);
         }
       }
 
@@ -434,9 +445,9 @@ export default function BinaryField({
   }, [onReady]);
 
   useEffect(() => {
-    modeRef.current = { calm, recruiter };
+    modeRef.current = { calm, recruiter, inverted };
     drawNowRef.current?.();
-  }, [calm, recruiter]);
+  }, [calm, recruiter, inverted]);
 
   return (
     <>

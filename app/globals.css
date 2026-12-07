@@ -238,9 +238,9 @@ a:focus-visible {
     linear-gradient(
       90deg,
       var(--bg) 0%,
-      var(--bg) 34%,
-      color-mix(in srgb, var(--bg), transparent 58%) 45%,
-      transparent 56%
+      var(--bg) calc(clamp(20px, 9vw, 138px) + min(620px, 48vw)),
+      color-mix(in srgb, var(--bg), transparent 55%) calc(clamp(20px, 9vw, 138px) + min(620px, 48vw) + 14px),
+      transparent calc(clamp(20px, 9vw, 138px) + min(620px, 48vw) + 28px)
     );
 }
 .hero-content {
@@ -994,20 +994,6 @@ footer {
   color: #a1a1a1;
   cursor: pointer;
   font-size: 10px;
-}
-.site.inverted .hero-scrim,
-.site:has(#theme-toggle:checked) .hero-scrim {
-  background:
-    linear-gradient(90deg, #fff 2%, #fffffff7 31%, #ffffff9e 62%, transparent 100%),
-    linear-gradient(0deg, #fff, transparent 28%);
-}
-.site.inverted .hero .binary-field,
-.site:has(#theme-toggle:checked) .hero .binary-field {
-  filter: invert(1);
-}
-.site.inverted .portrait-fallback,
-.site:has(#theme-toggle:checked) .portrait-fallback {
-  filter: invert(1);
 }
 @media (max-width: 700px) {
   .nav {

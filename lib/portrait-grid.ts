@@ -5,12 +5,14 @@ export interface EncodedPortraitGrid {
   width: number;
   height: number;
   pixels: string;
+  mask: string;
 }
 
 export interface PortraitGrid {
   width: number;
   height: number;
   pixels: Uint8Array;
+  mask?: Uint8Array;
 }
 
 export interface PortraitSettings {
@@ -39,20 +41,27 @@ export function decodePortraitGrid(encoded: EncodedPortraitGrid): PortraitGrid {
   const binary = atob(encoded.pixels);
   const pixels = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) pixels[i] = binary.charCodeAt(i);
-  return { width: encoded.width, height: encoded.height, pixels };
+  const maskBinary = atob(encoded.mask);
+  const mask = new Uint8Array(maskBinary.length);
+  for (let i = 0; i < maskBinary.length; i++) mask[i] = maskBinary.charCodeAt(i);
+  return { width: encoded.width, height: encoded.height, pixels, mask };
 }
 
 export function resizePortraitGrid(grid: PortraitGrid, width: number, height: number): PortraitGrid {
   if (grid.width === width && grid.height === height) return grid;
   const pixels = new Uint8Array(width * height);
+  const mask = grid.mask ? new Uint8Array(width * height) : undefined;
   for (let y = 0; y < height; y++) {
     const sourceY = Math.min(grid.height - 1, Math.floor((y * grid.height) / height));
     for (let x = 0; x < width; x++) {
       const sourceX = Math.min(grid.width - 1, Math.floor((x * grid.width) / width));
-      pixels[y * width + x] = grid.pixels[sourceY * grid.width + sourceX];
+      const destinationIndex = y * width + x;
+      const sourceIndex = sourceY * grid.width + sourceX;
+      pixels[destinationIndex] = grid.pixels[sourceIndex];
+      if (mask && grid.mask) mask[destinationIndex] = grid.mask[sourceIndex];
     }
   }
-  return { width, height, pixels };
+  return { width, height, pixels, mask };
 }
 
 const bayer4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] as const;

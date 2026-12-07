@@ -259,7 +259,7 @@ export default function Portfolio() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             className="portrait-fallback"
-            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/portrait-binary.svg`}
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/portrait-binary${theme ? "-light" : ""}.svg`}
             width="520"
             height="650"
             alt={`Portrait of ${resume.name}`}
@@ -268,6 +268,7 @@ export default function Portfolio() {
             calm={calm}
             flood={flood}
             recruiter={recruiter}
+            inverted={theme}
             onReady={setPortraitReady}
           />
           <div className="hero-scrim" />
