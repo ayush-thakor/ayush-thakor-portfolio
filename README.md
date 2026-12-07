@@ -28,7 +28,19 @@ npm run lint
 npm run build
 ```
 
-Static output is written to `out/`. GitHub Pages is configured for `https://ayush-thakor.github.io/ayush-thakor-portfolio/`; the workflow sets the canonical URL and project base path. In the repository settings, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. For a different domain or host, set `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_BASE_PATH` before building. Vercel detects Next.js automatically. Netlify uses [`netlify.toml`](netlify.toml); Cloudflare Pages uses [`wrangler.toml`](wrangler.toml) with `out` as the build output.
+Static output is written to `out/`. GitHub Pages is configured for `https://ayush-thakor.github.io/ayush-thakor-portfolio/` and deploys the prebuilt `ayush-thakor-portfolio.zip` archive. Before pushing a site change, rebuild that archive from PowerShell:
+
+```powershell
+$env:NEXT_PUBLIC_SITE_URL = "https://ayush-thakor.github.io"
+$env:NEXT_PUBLIC_BASE_PATH = "/ayush-thakor-portfolio"
+npm run build
+Compress-Archive -Path out -DestinationPath ayush-thakor-portfolio.zip -Force
+git add .
+git commit -m "Update Pages export"
+git push origin main
+```
+
+In repository settings, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. For a different domain or host, set `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_BASE_PATH` before building. Vercel detects Next.js automatically. Netlify uses [`netlify.toml`](netlify.toml); Cloudflare Pages uses [`wrangler.toml`](wrangler.toml) with `out` as the build output.
 
 ## Vercel and custom domain
 
