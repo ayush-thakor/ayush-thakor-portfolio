@@ -1005,6 +1005,10 @@ footer {
 .site:has(#theme-toggle:checked) .hero .binary-field {
   filter: invert(1);
 }
+.site.inverted .portrait-fallback,
+.site:has(#theme-toggle:checked) .portrait-fallback {
+  filter: invert(1);
+}
 @media (max-width: 700px) {
   .nav {
     height: 60px;
