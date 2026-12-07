@@ -36,7 +36,8 @@ body {
     background 0.25s,
     color 0.25s;
 }
-.site.inverted {
+.site.inverted,
+.site:has(#theme-toggle:checked) {
   --bg: #fff;
   --fg: #000;
   --muted: #555;
@@ -117,13 +118,53 @@ a:focus-visible {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.command-trigger,
-.icon-button {
+.command-trigger {
   background: transparent;
-  border: 0;
   cursor: pointer;
-  padding: 8px;
 }
+.theme-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 92px;
+  min-height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 10px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+.theme-toggle input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.theme-toggle:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.theme-toggle:hover,
+.site:has(#theme-toggle:checked) .theme-toggle {
+  color: var(--fg);
+  border-color: var(--fg);
+  background: var(--soft);
+}
+.theme-light-label { display: none; }
+.site:has(#theme-toggle:checked) .theme-dark-label { display: none; }
+.site:has(#theme-toggle:checked) .theme-light-label { display: inline; }
 .command-trigger kbd,
 .palette-input kbd {
   border: 1px solid var(--line);
@@ -141,9 +182,15 @@ a:focus-visible {
   padding: 70px clamp(20px, 9vw, 138px) 60px;
   border-bottom: 1px solid var(--line);
 }
-.binary-field {
+.binary-portrait {
   position: absolute;
   z-index: -2;
+  inset: 0;
+  pointer-events: none;
+}
+.binary-field {
+  position: absolute;
+  z-index: 0;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -155,14 +202,20 @@ a:focus-visible {
 .portrait-fallback {
   position: absolute;
   z-index: -2;
-  top: 7%;
-  right: 3.5%;
-  width: 43%;
-  height: 86%;
-  object-fit: cover;
-  object-position: center 8%;
+  top: 50%;
+  left: calc(clamp(20px, 9vw, 138px) + min(620px, 48vw) + 28px);
+  width: min(
+    45vw,
+    567px,
+    calc(73.6svh - 51.5px),
+    calc(100vw - clamp(20px, 9vw, 138px) - clamp(20px, 9vw, 138px) - min(620px, 48vw) - 28px)
+  );
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: contain;
+  object-position: center;
   opacity: 0.92;
-  mask-image: radial-gradient(ellipse at 50% 47%, #000 55%, transparent 82%);
+  transform: translateY(-50%);
   transition: opacity 0.55s ease;
 }
 .hero.portrait-ready .portrait-fallback {
@@ -184,121 +237,16 @@ a:focus-visible {
   background:
     linear-gradient(
       90deg,
-      var(--bg) 2%,
-      color-mix(in srgb, var(--bg), transparent 2%) 31%,
-      color-mix(in srgb, var(--bg), transparent 38%) 62%,
-      transparent 100%
-    ),
-    linear-gradient(0deg, var(--bg), transparent 28%);
+      var(--bg) 0%,
+      var(--bg) 34%,
+      color-mix(in srgb, var(--bg), transparent 58%) 45%,
+      transparent 56%
+    );
 }
 .hero-content {
-  width: min(690px, 55%);
+  width: min(620px, 48vw);
   position: relative;
   z-index: 1;
-}
-.binary-portrait-tools {
-  position: absolute;
-  z-index: 4;
-  right: clamp(16px, 4vw, 56px);
-  bottom: 18px;
-  pointer-events: none;
-  color: #fff;
-}
-.portrait-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 7px;
-  pointer-events: auto;
-}
-.portrait-action,
-.portrait-settings summary,
-.portrait-setting-actions button {
-  border: 1px solid #555;
-  background: rgba(0, 0, 0, 0.86);
-  color: #fff;
-  padding: 8px 11px;
-  font: 10px var(--mono);
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-}
-.portrait-action:hover,
-.portrait-settings summary:hover,
-.portrait-setting-actions button:hover {
-  border-color: #fff;
-}
-.portrait-settings {
-  position: relative;
-}
-.portrait-settings summary {
-  list-style: none;
-}
-.portrait-settings summary::-webkit-details-marker {
-  display: none;
-}
-.portrait-settings-panel {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 8px);
-  width: min(300px, calc(100vw - 28px));
-  padding: 14px;
-  border: 1px solid #555;
-  background: rgba(0, 0, 0, 0.94);
-  box-shadow: 0 14px 48px rgba(0, 0, 0, 0.58);
-  display: grid;
-  gap: 12px;
-  color: #fff;
-  font-size: 10px;
-}
-.portrait-settings-panel label {
-  display: grid;
-  grid-template-columns: 64px 1fr 42px;
-  align-items: center;
-  gap: 9px;
-  text-transform: uppercase;
-}
-.portrait-settings-panel input[type="range"] {
-  width: 100%;
-  accent-color: #fff;
-}
-.portrait-settings-panel output {
-  text-align: right;
-  color: #aaa;
-}
-.portrait-settings-panel .portrait-toggle {
-  display: flex;
-  justify-content: space-between;
-}
-.portrait-settings-panel input[type="checkbox"] {
-  accent-color: #fff;
-}
-.portrait-settings-panel .portrait-mode-label {
-  display: flex;
-  justify-content: space-between;
-}
-.portrait-mode-label select {
-  min-width: 116px;
-  padding: 5px 7px;
-  border: 1px solid #555;
-  background: #050505;
-  color: #fff;
-  font: inherit;
-}
-.portrait-setting-actions {
-  display: grid;
-  grid-template-columns: 1fr 1.25fr;
-  gap: 6px;
-}
-.portrait-setting-actions button {
-  padding: 7px;
-}
-.portrait-setting-actions button:last-child {
-  grid-column: 1 / -1;
-}
-.portrait-settings-panel small {
-  color: #aaa;
-  line-height: 1.55;
 }
 .portrait-live {
   position: absolute;
@@ -310,34 +258,6 @@ a:focus-visible {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-}
-.portrait-file-input {
-  display: none;
-}
-.portrait-error {
-  position: absolute;
-  right: 0;
-  bottom: 100%;
-  max-width: min(310px, calc(100vw - 32px));
-  padding: 8px 10px;
-  border: 1px solid #a55;
-  background: rgba(0, 0, 0, 0.94);
-  color: #ffd3d3;
-  font-size: 10px;
-  line-height: 1.5;
-}
-.portrait-drop-hint {
-  position: absolute;
-  top: 42%;
-  right: 6%;
-  padding: 12px 16px;
-  border: 1px dashed #fff;
-  background: rgba(0, 0, 0, 0.9);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-}
-.portrait-camera {
-  display: none;
 }
 .eyebrow,
 .panel-label,
@@ -860,7 +780,7 @@ footer {
 }
 .recruiter-toggle {
   position: fixed;
-  z-index: 15;
+  z-index: 35;
   right: 18px;
   bottom: 15px;
   display: flex;
@@ -869,16 +789,44 @@ footer {
   background: var(--bg);
   box-shadow: 0 8px 25px #0004;
 }
-.recruiter-toggle button {
+.recruiter-toggle button,
+.recruiter-toggle label {
+  display: inline-flex;
+  align-items: center;
   border: 0;
   background: none;
   padding: 9px 12px;
   font-size: 9px;
   cursor: pointer;
 }
-.recruiter-toggle button + button {
+.recruiter-toggle button + label {
   border-left: 1px solid var(--line);
 }
+.recruiter-toggle label:hover,
+.recruiter-toggle button:hover,
+.recruiter-trigger:hover {
+  background: var(--soft);
+  color: var(--fg);
+}
+.native-modal-toggle {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.modal-dismiss {
+  position: absolute;
+  inset: 0;
+  cursor: default;
+}
+.recruiter-sheet { z-index: 1; }
+.close-label {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.close-label:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .modal-scrim {
   position: fixed;
   z-index: 40;
@@ -889,6 +837,12 @@ footer {
   align-items: flex-start;
   justify-content: center;
   padding: 14vh 18px 20px;
+}
+.site .recruiter-scrim {
+  display: none;
+}
+.site:has(#recruiter-summary-toggle:checked) .recruiter-scrim {
+  display: flex;
 }
 .command-palette,
 .recruiter-sheet {
@@ -1041,12 +995,14 @@ footer {
   cursor: pointer;
   font-size: 10px;
 }
-.site.inverted .hero-scrim {
+.site.inverted .hero-scrim,
+.site:has(#theme-toggle:checked) .hero-scrim {
   background:
     linear-gradient(90deg, #fff 2%, #fffffff7 31%, #ffffff9e 62%, transparent 100%),
     linear-gradient(0deg, #fff, transparent 28%);
 }
-.site.inverted .hero .binary-field {
+.site.inverted .hero .binary-field,
+.site:has(#theme-toggle:checked) .hero .binary-field {
   filter: invert(1);
 }
 @media (max-width: 700px) {
@@ -1078,45 +1034,24 @@ footer {
     top: 0;
   }
   .hero .portrait-fallback {
-    top: 0;
-    right: 0;
-    width: 100%;
-    height: min(45vh, 54%);
-    object-position: center 6%;
-    mask-image: linear-gradient(180deg, #000 0%, #000 65%, transparent 100%);
+    top: 1.35vh;
+    right: 50%;
+    left: auto;
+    width: auto;
+    height: 42.3vh;
+    aspect-ratio: 4 / 5;
+    object-position: center;
+    transform: translateX(50%);
   }
   .hero-scrim {
-    background: linear-gradient(180deg, transparent 0%, transparent 42%, var(--bg) 52%, var(--bg) 100%);
+    background: linear-gradient(180deg, transparent 0%, transparent 45vh, var(--bg) 51vh, var(--bg) 100%);
   }
   .hero-content {
     width: 100%;
     z-index: 2;
   }
-  .binary-portrait-tools {
-    top: calc(45vh - 44px);
-    right: 14px;
-    bottom: auto;
-  }
-  .portrait-camera {
-    display: inline-block;
-  }
-  .portrait-action,
-  .portrait-settings summary {
-    padding: 7px 9px;
-    font-size: 9px;
-  }
-  .portrait-drop-hint {
-    top: 30%;
-    right: 50%;
-    transform: translateX(50%);
-    white-space: nowrap;
-  }
   .hero h1 {
     font-size: clamp(36px, 11vw, 61px);
-  }
-  .hero h1 span[aria-hidden="true"] {
-    font-size: 0.6em;
-    letter-spacing: -0.07em;
   }
   .hero-foot {
     font-size: 8px;
@@ -1176,7 +1111,8 @@ footer {
     right: 8px;
     bottom: 8px;
   }
-  .recruiter-toggle button {
+  .recruiter-toggle button,
+  .recruiter-toggle label {
     padding: 8px;
     font-size: 8px;
   }
@@ -1197,9 +1133,6 @@ footer {
   }
 }
 @media (min-width: 701px) and (max-width: 950px) {
-  .hero-content {
-    width: 55%;
-  }
   .education-grid {
     grid-template-columns: 1fr 1fr;
   }

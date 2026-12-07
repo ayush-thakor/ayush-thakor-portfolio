@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   ...(basePath ? { basePath, assetPrefix: basePath } : {}),
   images: { unoptimized: true },
   trailingSlash: true,
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
   turbopack: { root: process.cwd() },
 };
 export default nextConfig;

@@ -72,4 +72,22 @@ const payload = {
   pixels: Buffer.from(pixels).toString("base64"),
 };
 await writeFile(output, `${JSON.stringify(payload)}\n`, "utf8");
-console.log(`Baked ${gridWidth}×${gridHeight} portrait grid (${Buffer.byteLength(payload.pixels)} bytes encoded).`);
+
+const binaryFallback = path.join(root, "public", "portrait-binary.svg");
+const rows = [];
+for (let y = 0; y < gridHeight; y++) {
+  const glyphs = [];
+  for (let x = 0; x < gridWidth; x++) {
+    const index = y * gridWidth + x;
+    const brightness = pixels[index];
+    if (brightness < 10) continue;
+    const noise = (((index * 9301 + 49297) % 233) / 232 - 0.5) * 12;
+    const bit = brightness + noise >= 128 ? "1" : "0";
+    const opacity = brightness > 170 ? 0.98 : brightness > 78 ? 0.58 : 0.22;
+    glyphs.push(`<tspan x="${x * 6}" y="${y * 10 + 8.2}" fill-opacity="${opacity}">${bit}</tspan>`);
+  }
+  rows.push(`<text>${glyphs.join("")}</text>`);
+}
+const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 900" role="img" aria-label="Binary portrait"><rect width="720" height="900" fill="#000"/><g fill="#fff" font-family="monospace" font-size="10">${rows.join("")}</g></svg>`;
+await writeFile(binaryFallback, fallbackSvg, "utf8");
+console.log(`Baked ${gridWidth}×${gridHeight} portrait grid and binary fallback.`);

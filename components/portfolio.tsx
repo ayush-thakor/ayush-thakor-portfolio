@@ -6,7 +6,11 @@ import { resume } from "@/data/resume";
 
 const BinaryField = dynamic(() => import("./binary-field"), {
   ssr: false,
-  loading: () => <div className="binary-field binary-field-loading" aria-hidden="true" />,
+  loading: () => (
+    <div className="binary-portrait" aria-hidden="true">
+      <div className="binary-field binary-field-loading" />
+    </div>
+  ),
 });
 
 function SectionTitle({ n, children }: { n: string; children: string }) {
@@ -53,20 +57,53 @@ function Byte() {
   );
 }
 
+function BinaryName({ name }: { name: string }) {
+  const textRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const node = textRef.current;
+    if (!node) return;
+    node.textContent = name;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const startedAt = performance.now();
+    const duration = 1450;
+    let frame = 0;
+    const write = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / duration);
+      const revealed = Math.floor(progress * name.length);
+      node.textContent = [...name]
+        .map((character, index) => {
+          if (character === " ") return " ";
+          return index < revealed ? character : Math.random() < 0.5 ? "0" : "1";
+        })
+        .join("");
+      if (progress < 1) frame = requestAnimationFrame(write);
+      else node.textContent = name;
+    };
+    frame = requestAnimationFrame(write);
+    return () => cancelAnimationFrame(frame);
+  }, [name]);
+
+  return (
+    <h1 aria-label={name}>
+      <span ref={textRef} className="binary-name" aria-hidden="true">
+        {name}
+      </span>
+    </h1>
+  );
+}
+
 export default function Portfolio() {
-  const [boot, setBoot] = useState(true),
-    [bootPct, setBootPct] = useState(0),
-    [theme, setTheme] = useState(false),
+  const [theme, setTheme] = useState(false),
     [calm, setCalm] = useState(false),
     [recruiter, setRecruiter] = useState(false),
     [palette, setPalette] = useState(false),
     [toast, setToast] = useState(""),
     [flood, setFlood] = useState(0),
     [progress, setProgress] = useState(0),
-    [decodedName, setDecodedName] = useState(false),
     [activeCmd, setActiveCmd] = useState(0),
-    [portraitReady, setPortraitReady] = useState(false),
-    [compileSignal, setCompileSignal] = useState(0);
+    [portraitReady, setPortraitReady] = useState(false);
   const cursorRef = useRef<HTMLDivElement>(null);
   const seq = useRef<string[]>([]);
   const commands = [
@@ -75,7 +112,6 @@ export default function Portfolio() {
     { label: "Projects", href: "#projects" },
     { label: "Download resume", href: resume.resumeFile },
     { label: "Contact", href: "#contact" },
-    { label: "Compile my photo", href: "compile-photo" },
   ];
   useEffect(() => {
     console.info("\n  /\\_/\\\n ( o.o )  AYUSH_THK\n  > ^ <\\n  FULL-STACK / AI\n");
@@ -88,27 +124,6 @@ export default function Portfolio() {
     };
     window.addEventListener("pointermove", move, { passive: true });
     return () => window.removeEventListener("pointermove", move);
-  }, []);
-  useEffect(() => {
-    if (sessionStorage.getItem("ayush-boot")) {
-      const hide = setTimeout(() => setBoot(false), 0);
-      return () => clearTimeout(hide);
-    }
-    let p = 0;
-    const id = setInterval(() => {
-      p += 16;
-      setBootPct(Math.min(p, 100));
-      if (p >= 100) {
-        clearInterval(id);
-        sessionStorage.setItem("ayush-boot", "1");
-        setTimeout(() => setBoot(false), 120);
-      }
-    }, 18);
-    return () => clearInterval(id);
-  }, []);
-  useEffect(() => {
-    const id = setTimeout(() => setDecodedName(true), 900);
-    return () => clearTimeout(id);
   }, []);
   useEffect(() => {
     let lastY = scrollY,
@@ -180,10 +195,6 @@ export default function Portfolio() {
   }, []);
   const jump = (href: string) => {
     setPalette(false);
-    if (href === "compile-photo") {
-      setCompileSignal((value) => value + 1);
-      return;
-    }
     if (href.startsWith("#"))
       document
         .querySelector(href)
@@ -201,29 +212,15 @@ export default function Portfolio() {
   };
   return (
     <div className={theme ? "site inverted" : "site"}>
+      <input
+        id="recruiter-summary-toggle"
+        className="native-modal-toggle"
+        type="checkbox"
+        checked={recruiter}
+        onChange={(event) => setRecruiter(event.target.checked)}
+        aria-label="Show recruiter summary"
+      />
       <div className="custom-cursor" ref={cursorRef} aria-hidden="true" />
-      {boot && (
-        <div className="boot" role="status">
-          <div className="boot-window">
-            <span>AYUSH_OS // portfolio loader</span>
-            <p>&gt; indexing work history</p>
-            <p>&gt; mounting selected projects</p>
-            <p>&gt; compiling profile</p>
-            <div className="boot-meter">
-              <i style={{ width: `${bootPct}%` }} />
-            </div>
-            <code>{bootPct.toString(2).padStart(8, "0")}</code>
-            <button
-              onClick={() => {
-                setBoot(false);
-                sessionStorage.setItem("ayush-boot", "1");
-              }}
-            >
-              skip ↗
-            </button>
-          </div>
-        </div>
-      )}
       <a className="skip-link" href="#main">
         skip to content
       </a>
@@ -241,13 +238,17 @@ export default function Portfolio() {
           <span className="scroll-byte" aria-label={`Scroll progress ${progress} of 255`}>
             {progress.toString(2).padStart(8, "0")}
           </span>
-          <button
-            className="icon-button"
-            onClick={() => setTheme((v) => !v)}
-            aria-label="Toggle inverted colors"
-          >
-            ◐
-          </button>
+          <label className="theme-toggle" htmlFor="theme-toggle">
+            <input
+              id="theme-toggle"
+              type="checkbox"
+              checked={theme}
+              onChange={(event) => setTheme(event.target.checked)}
+              aria-label="Use light theme"
+            />
+            <span className="theme-dark-label">◐ DARK</span>
+            <span className="theme-light-label">◑ LIGHT</span>
+          </label>
           <button className="command-trigger" onClick={() => setPalette(true)}>
             <kbd>⌘ K</kbd>
           </button>
@@ -258,7 +259,7 @@ export default function Portfolio() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             className="portrait-fallback"
-            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/portrait.jpg`}
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/portrait-binary.svg`}
             width="520"
             height="650"
             alt={`Portrait of ${resume.name}`}
@@ -267,7 +268,6 @@ export default function Portfolio() {
             calm={calm}
             flood={flood}
             recruiter={recruiter}
-            compileSignal={compileSignal}
             onReady={setPortraitReady}
           />
           <div className="hero-scrim" />
@@ -277,23 +277,7 @@ export default function Portfolio() {
               STATUS <span className="muted">{"//"} software engineer</span>
             </p>
             <p className="terminal-line">&gt; whoami</p>
-            <h1
-              onMouseEnter={() => {
-                setDecodedName(false);
-                setTimeout(() => setDecodedName(true), 350);
-              }}
-              aria-label={resume.name}
-            >
-              <span aria-hidden="true">
-                {decodedName
-                  ? resume.name
-                  : resume.name
-                      .split("")
-                      .map((c) => (c === " " ? " " : c.charCodeAt(0).toString(2).padStart(8, "0")))
-                      .join(" ")}
-              </span>
-              <span className="cursor">█</span>
-            </h1>
+            <BinaryName name={resume.name} />
             <p className="hero-role">
               Software Engineer <span className="muted">@</span> Tata Consultancy Services
             </p>
@@ -305,9 +289,9 @@ export default function Portfolio() {
               <a className="button" href="#contact">
                 Contact <span>↗</span>
               </a>
-              <button className="button" onClick={() => setRecruiter(true)}>
+              <label className="button recruiter-trigger" htmlFor="recruiter-summary-toggle">
                 Recruiter mode <span>⌘</span>
-              </button>
+              </label>
             </div>
             <div className="hero-foot">
               <span>JAVA · FULL-STACK · MICROSERVICES · AI</span>
@@ -491,7 +475,7 @@ export default function Portfolio() {
         <button onClick={() => setCalm((v) => !v)} aria-pressed={calm}>
           Motion {calm ? "off" : "on"}
         </button>
-        <button onClick={() => setRecruiter(true)}>Recruiter summary ↗</button>
+        <label htmlFor="recruiter-summary-toggle">Recruiter summary ↗</label>
       </div>
       {palette && (
         <div className="modal-scrim" onClick={() => setPalette(false)}>
@@ -532,8 +516,8 @@ export default function Portfolio() {
           </section>
         </div>
       )}
-      {recruiter && (
-        <div className="modal-scrim" onClick={() => setRecruiter(false)}>
+        <div className="modal-scrim recruiter-scrim">
+          <label className="modal-dismiss" htmlFor="recruiter-summary-toggle" aria-label="Close recruiter summary" />
           <section
             className="recruiter-sheet"
             role="dialog"
@@ -541,13 +525,21 @@ export default function Portfolio() {
             aria-labelledby="recruiter-title"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              className="close-button"
-              onClick={() => setRecruiter(false)}
+            <label
+              className="close-button close-label"
+              htmlFor="recruiter-summary-toggle"
+              role="button"
+              tabIndex={0}
               aria-label="Close recruiter summary"
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setRecruiter(false);
+                }
+              }}
             >
               ×
-            </button>
+            </label>
             <span className="panel-label">RECRUITER MODE / ONE SCREEN</span>
             <h2 id="recruiter-title">{resume.name}</h2>
             <p className="recruiter-role">
@@ -591,7 +583,6 @@ export default function Portfolio() {
             </div>
           </section>
         </div>
-      )}
       {toast && (
         <div className="toast" role="status">
           {toast}
